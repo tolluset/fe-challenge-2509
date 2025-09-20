@@ -110,7 +110,16 @@ interface ButtonProps {
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ type = 'button', onClick, disabled = false, className = 'secondary-button', children }, ref) => {
+  (
+    {
+      type = 'button',
+      onClick,
+      disabled = false,
+      className = 'secondary-button',
+      children,
+    },
+    ref,
+  ) => {
     return (
       <button
         ref={ref}
@@ -122,5 +131,5 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {children}
       </button>
     );
-  }
+  },
 );

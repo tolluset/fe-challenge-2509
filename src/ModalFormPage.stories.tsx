@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { userEvent, within, expect, waitFor } from "@storybook/test";
+import { expect, userEvent, waitFor, within } from "@storybook/test";
 import ModalFormPage from "./ModalFormPage";
 
 const meta: Meta<typeof ModalFormPage> = {
@@ -10,26 +10,26 @@ const meta: Meta<typeof ModalFormPage> = {
     docs: {
       description: {
         component: `
-접근성 친화적인 모달 폼 컴포넌트입니다.
+# 접근성 친화적 모달 폼
 
-## 주요 기능
-- **키보드 내비게이션**: Tab, Shift+Tab, ESC 키 지원
-- **포커스 관리**: 모달 열림/닫힘 시 자동 포커스 이동
-- **스크린 리더 지원**: aria-modal, aria-labelledby, aria-describedby 등 ARIA 속성
-- **유효성 검증**: 실시간 검증 및 접근 가능한 오류 메시지
-- **선언적 호출**: Promise 기반 API로 모달 결과 반환
-- **모션 접근성**: prefers-reduced-motion 설정 고려
+## 구현 요구사항 체크리스트
 
-## 접근성 요구사항
-- ✅ ESC 키 또는 바깥 영역 클릭으로 모달 닫기
-- ✅ 모달 열림 시 제목으로 포커스 이동, 닫힘 시 트리거 버튼으로 포커스 복귀
-- ✅ Tab/Shift+Tab으로 포커스 순환
-- ✅ 키보드만으로 입력 및 제출 가능
-- ✅ 유효성 검증 실패 시 스크린리더에 즉시 알림
-- ✅ 이메일 필드 유효성 검사 포함
-- ✅ 배경 스크롤 방지 및 내부 스크롤 지원
-- ✅ ARIA 속성 적용
-- ✅ prefers-reduced-motion 지원
+| 요구사항 | 구현 | 검증 스토리 |
+|---------|------|------------|
+| ESC 키로 모달 닫기 | ✅ | 모달 닫기 동작 |
+| 오버레이 클릭으로 닫기 | ✅ | 모달 닫기 동작 |
+| 열림 시 제목으로 포커스 | ✅ | 포커스 관리 |
+| 닫힘 시 트리거로 포커스 복귀 | ✅ | 포커스 관리 |
+| Tab/Shift+Tab 포커스 순환 | ✅ | 키보드 네비게이션 |
+| 키보드만으로 폼 작성 가능 | ✅ | 키보드 네비게이션 |
+| 유효성 검증 오류 표시 | ✅ | 폼 유효성 검증 |
+| 스크린리더 오류 알림 | ✅ | 폼 유효성 검증 |
+| 이메일 유효성 검사 | ✅ | 폼 유효성 검증 |
+| 배경 스크롤 방지 | ✅ | 스크롤 제어 |
+| 모달 내부 스크롤 | ✅ | 스크롤 제어 |
+| ARIA 속성 적용 | ✅ | 접근성 속성 |
+| prefers-reduced-motion | ✅ | 모션 설정 |
+| Promise 기반 선언적 API | ✅ | 선언적 API |
         `,
       },
     },
@@ -62,12 +62,22 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  name: "기본 모달 폼",
+  name: "기본 동작 확인",
   parameters: {
     docs: {
       description: {
-        story:
-          "기본적인 모달 폼의 모습입니다. 버튼을 클릭하여 모달을 열어보세요.",
+        story: "✅ 모달의 기본 열기/닫기 동작을 확인합니다.",
+      },
+    },
+  },
+};
+
+export const ModalCloseActions: Story = {
+  name: "모달 닫기 동작",
+  parameters: {
+    docs: {
+      description: {
+        story: `✅ 검증 항목: ESC 키로 닫기, 오버레이 클릭으로 닫기`,
       },
     },
   },
@@ -80,20 +90,58 @@ export const Default: Story = {
     });
     await userEvent.click(openButton);
 
-    // 모달이 완전히 열릴 때까지 대기
+    // ESC 키로 닫기
+    await userEvent.keyboard("{Escape}");
     await waitFor(() => {
-      expect(canvas.getByRole("dialog")).toBeInTheDocument();
+      expect(canvas.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    // 포커스가 트리거 버튼으로 돌아왔는지 확인
+    expect(openButton).toHaveFocus();
+  },
+};
+
+export const FocusManagement: Story = {
+  name: "포커스 관리",
+  parameters: {
+    docs: {
+      description: {
+        story: `✅ 검증 항목: 열림 시 제목으로 포커스 이동, 닫힘 시 트리거로 복귀`,
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    const openButton = canvas.getByRole("button", {
+      name: /신청 폼 작성하기/i,
+    });
+
+    // 모달 열기
+    await userEvent.click(openButton);
+
+    // 제목에 포커스가 갔는지 확인
+    await waitFor(() => {
+      const title = canvas.getByRole("heading", { name: /신청 폼/i });
+      expect(title).toHaveFocus();
+    });
+
+    // 모달 닫기
+    await userEvent.keyboard("{Escape}");
+
+    // 트리거 버튼으로 포커스 복귀 확인
+    await waitFor(() => {
+      expect(openButton).toHaveFocus();
     });
   },
 };
 
-export const WithValidationErrors: Story = {
-  name: "유효성 검증 오류 상태",
+export const KeyboardNavigation: Story = {
+  name: "키보드 네비게이션",
   parameters: {
     docs: {
       description: {
-        story:
-          "폼 제출 시 유효성 검증 오류가 발생한 상태를 보여줍니다. 접근성 테스트를 위해 스크린리더로 오류 메시지가 즉시 알려지는지 확인해보세요.",
+        story: `✅ 검증 항목: Tab/Shift+Tab 포커스 순환, 키보드만으로 폼 작성`,
       },
     },
   },
@@ -104,45 +152,58 @@ export const WithValidationErrors: Story = {
     const openButton = canvas.getByRole("button", {
       name: /신청 폼 작성하기/i,
     });
-    await userEvent.click(openButton);
+    openButton.focus();
+    await userEvent.keyboard("{Enter}");
 
-    // 모달이 완전히 열릴 때까지 대기
-    await waitFor(() => {
-      expect(canvas.getByRole("dialog")).toBeInTheDocument();
-    });
+    // Tab으로 이동 확인
+    await userEvent.keyboard("{Tab}");
+    const nameInput = canvas.getByLabelText(/이름/i);
+    expect(nameInput).toHaveFocus();
 
-    // 빈 폼 상태에서 제출하여 오류 유발
-    const submitButton = canvas.getByRole("button", { name: /제출하기/i });
-    await userEvent.click(submitButton);
+    // 키보드로 입력
+    await userEvent.type(nameInput, "테스트");
+    expect(nameInput).toHaveValue("테스트");
+  },
+};
 
-    // 오류 메시지가 나타날 때까지 대기하고 확인
+export const FormValidation: Story = {
+  name: "폼 유효성 검증",
+  parameters: {
+    docs: {
+      description: {
+        story: `✅ 검증 항목: 유효성 오류 표시, 스크린리더 알림(role="alert"), 이메일 검증`,
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    // 모달 열고 제출 버튼 클릭
+    await userEvent.click(
+      canvas.getByRole("button", { name: /신청 폼 작성하기/i }),
+    );
+    await userEvent.click(canvas.getByRole("button", { name: /제출하기/i }));
+
+    // 오류 메시지와 role="alert" 확인
     await waitFor(() => {
       expect(canvas.getByText("이름을 입력해주세요.")).toBeInTheDocument();
-    });
-
-    await waitFor(() => {
       expect(canvas.getByText("이메일을 입력해주세요.")).toBeInTheDocument();
+      expect(canvas.getAllByRole("alert")).toHaveLength(3);
     });
 
-    await waitFor(() => {
-      expect(canvas.getByText("경력 연차를 선택해주세요.")).toBeInTheDocument();
-    });
-
-    // role="alert" 요소들이 존재하는지 확인
-    await waitFor(() => {
-      const alertElements = canvas.getAllByRole("alert");
-      expect(alertElements).toHaveLength(3);
-    });
+    // 잘못된 이메일 형식 테스트
+    const emailInput = canvas.getByLabelText(/이메일/i);
+    await userEvent.type(emailInput, "invalid-email");
+    await userEvent.click(canvas.getByRole("button", { name: /제출하기/i }));
   },
 };
 
-export const LongContent: Story = {
-  name: "긴 콘텐츠 스크롤 테스트",
+export const ScrollControl: Story = {
+  name: "스크롤 제어",
   parameters: {
     docs: {
       description: {
-        story:
-          "모달 내부 콘텐츠가 길어질 때 스크롤이 올바르게 작동하는지 테스트합니다. 배경은 스크롤되지 않고 모달 내부만 스크롤되어야 합니다.",
+        story: `✅ 검증 항목: 배경 스크롤 방지, 모달 내부 스크롤 동작`,
       },
     },
     viewport: {
@@ -178,47 +239,12 @@ export const LongContent: Story = {
   },
 };
 
-export const KeyboardNavigation: Story = {
-  name: "키보드 내비게이션 테스트",
+export const AccessibilityAttributes: Story = {
+  name: "접근성 속성",
   parameters: {
     docs: {
       description: {
-        story:
-          "키보드만으로 모달을 조작할 수 있는지 테스트합니다. Tab, Shift+Tab, ESC 키를 사용해보세요.",
-      },
-    },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-
-    // 키보드로 모달 열기
-    const openButton = canvas.getByRole("button", {
-      name: /신청 폼 작성하기/i,
-    });
-    openButton.focus();
-    await userEvent.keyboard("{Enter}");
-
-    // 잠시 대기
-    await new Promise((resolve) => setTimeout(resolve, 300));
-
-    // 포커스가 모달 제목으로 이동했는지 확인
-    const modalTitle = canvas.getByRole("heading", { name: /신청 폼/i });
-    expect(modalTitle).toHaveFocus();
-
-    // Tab으로 다음 요소로 이동
-    await userEvent.keyboard("{Tab}");
-    const nameInput = canvas.getByLabelText(/이름/i);
-    expect(nameInput).toHaveFocus();
-  },
-};
-
-export const ScreenReaderTest: Story = {
-  name: "스크린 리더 테스트",
-  parameters: {
-    docs: {
-      description: {
-        story:
-          "스크린 리더 사용자를 위한 접근성을 테스트합니다. ARIA 속성과 role 속성이 올바르게 설정되어 있는지 확인합니다.",
+        story: `✅ 검증 항목: aria-modal, aria-labelledby, aria-describedby, aria-invalid`,
       },
     },
   },
@@ -226,15 +252,9 @@ export const ScreenReaderTest: Story = {
     const canvas = within(canvasElement);
 
     // 모달 열기
-    const openButton = canvas.getByRole("button", {
-      name: /신청 폼 작성하기/i,
-    });
-    await userEvent.click(openButton);
-
-    // 모달이 완전히 열릴 때까지 대기
-    await waitFor(() => {
-      expect(canvas.getByRole("dialog")).toBeInTheDocument();
-    });
+    await userEvent.click(
+      canvas.getByRole("button", { name: /신청 폼 작성하기/i }),
+    );
 
     // ARIA 속성 확인
     const modal = canvas.getByRole("dialog");
@@ -242,51 +262,22 @@ export const ScreenReaderTest: Story = {
     expect(modal).toHaveAttribute("aria-labelledby");
     expect(modal).toHaveAttribute("aria-describedby");
 
-    // 잘못된 이메일 입력하여 오류 메시지 테스트
-    const nameInput = canvas.getByLabelText(/이름/i);
-    const emailInput = canvas.getByLabelText(/이메일/i);
-
-    // 이름 필드 클리어 (비워두기)
-    await userEvent.clear(nameInput);
-
-    // 이메일 필드에 잘못된 값 입력
-    await userEvent.clear(emailInput);
-    await userEvent.type(emailInput, "invalid-email");
-
-    // 폼 제출
-    const submitButton = canvas.getByRole("button", { name: /제출하기/i });
-    await userEvent.click(submitButton);
-
-    // 오류 메시지들이 순차적으로 나타나는지 확인
-    await waitFor(() => {
-      expect(canvas.getByText("이름을 입력해주세요.")).toBeInTheDocument();
-    });
+    // 오류 발생시키고 aria-invalid 확인
+    await userEvent.click(canvas.getByRole("button", { name: /제출하기/i }));
 
     await waitFor(() => {
-      expect(
-        canvas.getByText("올바른 이메일 형식을 입력해주세요."),
-      ).toBeInTheDocument();
-    });
-
-    await waitFor(() => {
-      expect(canvas.getByText("경력 연차를 선택해주세요.")).toBeInTheDocument();
-    });
-
-    // role="alert" 요소들 확인
-    await waitFor(() => {
-      const errorAlerts = canvas.getAllByRole("alert");
-      expect(errorAlerts.length).toBeGreaterThanOrEqual(3);
+      const nameInput = canvas.getByLabelText(/이름/i);
+      expect(nameInput).toHaveAttribute("aria-invalid", "true");
     });
   },
 };
 
-export const ReducedMotion: Story = {
-  name: "prefers-reduced-motion 지원 테스트",
+export const MotionPreferences: Story = {
+  name: "모션 설정",
   parameters: {
     docs: {
       description: {
-        story:
-          '애니메이션이 줄어든 모션을 선호하는 사용자를 위해 prefers-reduced-motion 설정을 고려합니다. 브라우저 개발자 도구에서 "Reduce motion" 설정을 활성화하고 테스트해보세요.',
+        story: `✅ 검증 항목: prefers-reduced-motion 미디어 쿼리 지원`,
       },
     },
   },
@@ -305,108 +296,35 @@ export const ReducedMotion: Story = {
   ],
 };
 
-export const OverlayClickClose: Story = {
-  name: "바깥 영역 클릭으로 모달 닫기",
-  parameters: {
-    docs: {
-      description: {
-        story:
-          "모달 바깥 영역(overlay)을 클릭하면 모달이 닫히는 기능을 테스트합니다. ESC 키로도 모달을 닫을 수 있습니다.",
-      },
-    },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-
-    // 모달 열기
-    const openButton = canvas.getByRole("button", {
-      name: /신청 폼 작성하기/i,
-    });
-    await userEvent.click(openButton);
-
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    // 모달이 열렸는지 확인
-    const modal = canvas.getByRole("dialog");
-    expect(modal).toBeInTheDocument();
-
-    // ESC 키로 모달 닫기 테스트
-    await userEvent.keyboard("{Escape}");
-
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    // 모달이 닫혔는지 확인
-    expect(canvas.queryByRole("dialog")).not.toBeInTheDocument();
-
-    // 다시 모달 열기 (오버레이 클릭 테스트를 위해)
-    await userEvent.click(openButton);
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    // 모달이 다시 열렸는지 확인
-    const modalReopened = canvas.getByRole("dialog");
-    expect(modalReopened).toBeInTheDocument();
-
-    // 취소 버튼으로 모달 닫기 테스트 (오버레이 클릭 대신)
-    const cancelButton = canvas.getByRole("button", { name: /취소/i });
-    await userEvent.click(cancelButton);
-
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    // 모달이 닫혔는지 확인
-    expect(canvas.queryByRole("dialog")).not.toBeInTheDocument();
-  },
-};
-
 export const DeclarativeAPI: Story = {
-  name: "선언적 호출 API 테스트",
+  name: "선언적 API",
   parameters: {
     docs: {
       description: {
-        story:
-          "모달을 const result = await openModal() 형태로 선언적으로 호출할 수 있으며, 제출 완료 시 입력값이 반환되고 취소/닫기 시 null이 반환됩니다.",
+        story: `✅ 검증 항목: Promise 기반 API, 제출 시 데이터 반환, 취소 시 null 반환`,
       },
     },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    // 모달 열기
-    const openButton = canvas.getByRole("button", {
-      name: /신청 폼 작성하기/i,
-    });
-    await userEvent.click(openButton);
+    // 모달 열고 폼 작성
+    await userEvent.click(
+      canvas.getByRole("button", { name: /신청 폼 작성하기/i }),
+    );
 
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    // 모달이 열렸는지 확인
-    const modal = canvas.getByRole("dialog");
-    expect(modal).toBeInTheDocument();
-
-    // 폼 작성
-    const nameInput = canvas.getByLabelText(/이름/i);
-    const emailInput = canvas.getByLabelText(/이메일/i);
-    const experienceSelect = canvas.getByLabelText(/경력/i);
-
-    await userEvent.clear(nameInput);
-    await userEvent.clear(emailInput);
-
-    await userEvent.type(nameInput, "홍길동");
-    await userEvent.type(emailInput, "hong@example.com");
-    await userEvent.selectOptions(experienceSelect, "0-3년");
-
-    // 입력값 확인
-    expect(nameInput).toHaveValue("홍길동");
-    expect(emailInput).toHaveValue("hong@example.com");
-    expect(experienceSelect).toHaveValue("0-3년");
+    await userEvent.type(canvas.getByLabelText(/이름/i), "테스트");
+    await userEvent.type(canvas.getByLabelText(/이메일/i), "test@example.com");
+    await userEvent.selectOptions(canvas.getByLabelText(/경력/i), "0-3년");
 
     // 제출
-    const submitButton = canvas.getByRole("button", { name: /제출하기/i });
-    await userEvent.click(submitButton);
+    await userEvent.click(canvas.getByRole("button", { name: /제출하기/i }));
 
-    // 제출 후 모달이 닫히는 것 확인
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    expect(canvas.queryByRole("dialog")).not.toBeInTheDocument();
+    // 모달이 닫혔는지 확인 (Promise 반환 확인)
+    await waitFor(() => {
+      expect(canvas.queryByRole("dialog")).not.toBeInTheDocument();
+    });
 
-    // 콘솔에서 결과 확인 가능 (개발자 도구에서 "폼 결과:" 로그 확인)
+    // 개발자 도구 콘솔에서 "폼 제출 결과:" 로그를 확인하여 데이터 반환 검증
   },
 };

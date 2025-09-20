@@ -1,26 +1,18 @@
-import { useId } from 'react';
-import { useModal } from './useModal';
 import {
-  FormField,
-  FormLabel,
-  FormInput,
-  FormSelect,
-  ErrorMessage,
   Button,
-} from './FormField';
-import { Modal } from './Modal';
-import './modal.css';
+  ErrorMessage,
+  FormField,
+  FormInput,
+  FormLabel,
+  FormSelect,
+} from "./FormField";
+import { FORM_FIELDS, useFormIds } from "./formHelpers";
+import { Modal } from "./Modal";
+import { useModal } from "./useModal";
+import "./modal.css";
 
 const ModalFormPage = () => {
-  const titleId = useId();
-  const descriptionId = useId();
-  const nameId = useId();
-  const nameErrorId = useId();
-  const emailId = useId();
-  const emailErrorId = useId();
-  const experienceId = useId();
-  const experienceErrorId = useId();
-  const githubId = useId();
+  const ids = useFormIds();
 
   const {
     open,
@@ -36,22 +28,24 @@ const ModalFormPage = () => {
     handleSubmit,
   } = useModal();
 
-  const handleToggleOpen = async () => {
-    if (open) {
-      closeModal();
-    } else {
+  const handleOpenButtonClick = async () => {
+    try {
       const result = await openModal();
-      console.log('폼 결과:', result);
+      if (result) {
+        console.log("폼 제출 결과:", result);
+      }
+    } catch (error) {
+      console.error("폼 처리 중 오류 발생:", error);
+      alert("폼 제출 중 문제가 발생했습니다. 다시 시도해주세요.");
     }
   };
-
 
   return (
     <div className="page-container">
       <Button
         ref={triggerButtonRef}
         type="button"
-        onClick={handleToggleOpen}
+        onClick={handleOpenButtonClick}
         className="primary-button"
       >
         🚀신청 폼 작성하기
@@ -60,82 +54,64 @@ const ModalFormPage = () => {
       <Modal
         open={open}
         onClose={() => closeModal()}
-        titleId={titleId}
-        descriptionId={descriptionId}
+        titleId={ids.titleId}
+        descriptionId={ids.descriptionId}
         modalRef={modalRef}
       >
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="modal-header">
-            <h1 ref={titleRef} id={titleId} tabIndex={-1}>
+            <h1 ref={titleRef} id={ids.titleId} tabIndex={-1}>
               신청 폼
             </h1>
-            <p id={descriptionId}>
+            <p id={ids.descriptionId}>
               이메일과 FE 경력 연차 등 간단한 정보를 입력해주세요.
             </p>
           </div>
 
           <div className="modal-content">
+            {FORM_FIELDS.map((field) => {
+              const fieldId = ids.getFieldId(field.name);
+              const errorId = ids.getErrorId(field.name);
+              const hasError = !!errors[field.name];
+              const fieldValue = formData[field.name];
 
-          <FormField>
-            <FormLabel htmlFor={nameId}>이름/닉네임</FormLabel>
-            <FormInput
-              id={nameId}
-              type="text"
-              value={formData.name}
-              onChange={(value) => handleInputChange('name', value)}
-              hasError={!!errors.name}
-              errorId={nameErrorId}
-            />
-            {errors.name && (
-              <ErrorMessage id={nameErrorId}>{errors.name}</ErrorMessage>
-            )}
-          </FormField>
+              return (
+                <FormField key={field.name} className={field.className}>
+                  <FormLabel htmlFor={fieldId}>{field.label}</FormLabel>
 
-          <FormField>
-            <FormLabel htmlFor={emailId}>이메일</FormLabel>
-            <FormInput
-              id={emailId}
-              type="email"
-              value={formData.email}
-              onChange={(value) => handleInputChange('email', value)}
-              hasError={!!errors.email}
-              errorId={emailErrorId}
-            />
-            {errors.email && (
-              <ErrorMessage id={emailErrorId}>{errors.email}</ErrorMessage>
-            )}
-          </FormField>
+                  {field.type === "select" ? (
+                    <FormSelect
+                      id={fieldId}
+                      value={fieldValue}
+                      onChange={(value) => handleInputChange(field.name, value)}
+                      hasError={hasError}
+                      errorId={hasError ? errorId : undefined}
+                    >
+                      {field.options?.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </FormSelect>
+                  ) : (
+                    <FormInput
+                      id={fieldId}
+                      type={field.type}
+                      value={fieldValue}
+                      onChange={(value) => handleInputChange(field.name, value)}
+                      hasError={hasError}
+                      errorId={hasError ? errorId : undefined}
+                    />
+                  )}
 
-          <FormField>
-            <FormLabel htmlFor={experienceId}>FE 경력 연차</FormLabel>
-            <FormSelect
-              id={experienceId}
-              value={formData.experience}
-              onChange={(value) => handleInputChange('experience', value)}
-              hasError={!!errors.experience}
-              errorId={experienceErrorId}
-            >
-              <option value="">선택해주세요</option>
-              <option value="0-3년">0-3년</option>
-              <option value="4-7년">4-7년</option>
-              <option value="8년 이상">8년 이상</option>
-            </FormSelect>
-            {errors.experience && (
-              <ErrorMessage id={experienceErrorId}>
-                {errors.experience}
-              </ErrorMessage>
-            )}
-          </FormField>
-
-          <FormField className="form-group-last">
-            <FormLabel htmlFor={githubId}>GitHub 링크 (선택)</FormLabel>
-            <FormInput
-              id={githubId}
-              type="url"
-              value={formData.github}
-              onChange={(value) => handleInputChange('github', value)}
-            />
-          </FormField>
+                  {hasError && errors[field.name] && (
+                    <ErrorMessage id={errorId}>
+                      {errors[field.name]}
+                    </ErrorMessage>
+                  )}
+                </FormField>
+              );
+            })}
           </div>
 
           <div className="modal-footer">
@@ -143,13 +119,13 @@ const ModalFormPage = () => {
               <Button type="button" onClick={() => closeModal()}>
                 취소
               </Button>
-              <button
+              <Button
                 type="submit"
                 disabled={isSubmitting}
                 className="submit-button"
               >
-                {isSubmitting ? '제출 중...' : '제출하기'}
-              </button>
+                {isSubmitting ? "제출 중..." : "제출하기"}
+              </Button>
             </div>
           </div>
         </form>

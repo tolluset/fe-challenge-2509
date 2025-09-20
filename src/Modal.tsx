@@ -1,5 +1,5 @@
+import type React from 'react';
 import type { ReactNode } from 'react';
-import React from 'react';
 
 interface ModalProps {
   open: boolean;
@@ -27,10 +27,7 @@ export const Modal = ({
   if (!open) return null;
 
   return (
-    <div
-      className="modal-overlay"
-      onClick={handleOverlayClick}
-    >
+    <div className="modal-overlay" onClick={handleOverlayClick}>
       <dialog
         ref={modalRef}
         open={open}
